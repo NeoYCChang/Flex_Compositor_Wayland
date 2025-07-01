@@ -50,12 +50,12 @@ void GstDecoderThread::onSendTouchEvent(QList<TouchMapper::MotionEvent> event)
 
 void GstDecoderThread::enqueueEncodedData(const QByteArray &data)
 {
-//    qDebug()<<"enqueueEncodedData"<<data.size();
-   GstBuffer* buffer = gst_buffer_new_allocate(nullptr, data.size(), nullptr);
-   GstMapInfo map;
-   gst_buffer_map(buffer, &map, GST_MAP_WRITE);
-   memcpy(map.data, data.constData(), data.size());
-   gst_buffer_unmap(buffer, &map);
+    //    qDebug()<<"enqueueEncodedData"<<data.size();
+    GstBuffer* buffer = gst_buffer_new_allocate(nullptr, data.size(), nullptr);
+    GstMapInfo map;
+    gst_buffer_map(buffer, &map, GST_MAP_WRITE);
+    memcpy(map.data, data.constData(), data.size());
+    gst_buffer_unmap(buffer, &map);
 
     // memcpy(m_frameData, data.constData(), data.size());
     // GstBuffer *buffer = gst_buffer_new_wrapped_full(
@@ -100,9 +100,9 @@ GstFlowReturn GstDecoderThread::onNewSample(GstAppSink *sink, gpointer user_data
         // int offSet = 4;
 
         // int type = (static_cast<unsigned char>(encodedData[offSet]) & 0x7E) >> 1;
-//       qDebug()<<encodedData.size();
-//        QImage image(reinterpret_cast<const uchar *>(map.data), 1920, 1080, QImage::Format_RGBA8888);
-//        image.save("./imag.png");
+        //       qDebug()<<encodedData.size();
+        //        QImage image(reinterpret_cast<const uchar *>(map.data), 1920, 1080, QImage::Format_RGBA8888);
+        //        image.save("./imag.png");
         // // // qDebug()<<encodedData.size();
 
 
@@ -118,8 +118,12 @@ void GstDecoderThread::createPipeLine()
 {
     gst_init(nullptr, nullptr);
 
+    //    m_pipeline = gst_parse_launch(
+    //        "appsrc name=src  is-live=true ! h265parse config-interval=-1 ! avdec_h265 ! videoconvert ! video/x-raw,format=RGBA ! "
+    //        "appsink name=sink emit-signals=true", nullptr);
+
     m_pipeline = gst_parse_launch(
-        "appsrc name=src  is-live=true ! h265parse config-interval=-1 ! avdec_h265 ! videoconvert ! video/x-raw,format=RGBA ! "
+        "appsrc name=src  is-live=true ! h265parse config-interval=-1 ! nvv4l2decoder ! nvvidconv ! video/x-raw,format=RGBA ! "
         "appsink name=sink emit-signals=true", nullptr);
 
     m_appsrc = gst_bin_get_by_name(GST_BIN(m_pipeline), "src");

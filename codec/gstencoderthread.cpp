@@ -95,8 +95,13 @@ void GstEncoderThread::createPipeLine()
 {
     gst_init(nullptr, nullptr);
 
+    //    m_pipeline = gst_parse_launch(
+    //        "appsrc name=src is-live=true ! videoconvert ! video/x-raw,format=I420 ! x265enc tune=zerolatency key-int-max=60 speed-preset=ultrafast bitrate=4150 ! "
+    //        "h265parse config-interval=-1 ! "
+    //        "video/x-h265, stream-format=byte-stream ! appsink name=sink emit-signals=true", nullptr);
+
     m_pipeline = gst_parse_launch(
-        "appsrc name=src ! videoconvert ! video/x-raw,format=I420 ! x265enc tune=zerolatency key-int-max=60 speed-preset=ultrafast bitrate=4150 ! "
+        "appsrc name=src is-live=true ! nvvidconv ! video/x-raw(memory:NVMM),format=(string)NV12 ! nvv4l2h265enc preset-level=1 control-rate=1 bitrate=4150000 ! "
         "h265parse config-interval=-1 ! "
         "video/x-h265, stream-format=byte-stream ! appsink name=sink emit-signals=true", nullptr);
 
@@ -105,7 +110,7 @@ void GstEncoderThread::createPipeLine()
 
     // set appsrc caps
     GstCaps *caps = gst_caps_new_simple("video/x-raw",
-                                        "format", G_TYPE_STRING, "BGRA",
+                                        "format", G_TYPE_STRING, "BGRx",
                                         "width", G_TYPE_INT, m_width,
                                         "height", G_TYPE_INT, m_height,
                                         "framerate", GST_TYPE_FRACTION, 60, 1,
@@ -113,7 +118,7 @@ void GstEncoderThread::createPipeLine()
     gst_app_src_set_caps(GST_APP_SRC(m_appsrc), caps);
     gst_caps_unref(caps);
     g_object_set(m_appsrc,
-                 "block", FALSE, // 阻塞直到有空间
+                 "block", FALSE,
                  nullptr);
 
     // set appsink to use signal mode
