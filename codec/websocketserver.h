@@ -15,6 +15,9 @@ public:
 public slots:
     void sendMessageToAll(const QByteArray &data);  // 可用來傳送 H.265 QByteArray
 
+signals:
+    void sendTouchEvent(const QByteArray& json);
+
 private slots:
     void onNewConnection();
     void onTextMessageReceived(const QString &message);

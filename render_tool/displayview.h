@@ -5,12 +5,15 @@
 #include <QWindow>
 #include <QSize>
 #include <QRect>
+#include <QTouchEvent>
 #include "iessentialrenderingtools.h"
 #include "egl_function/eglhelper.h"
 #include "egl_function/eglrender.h"
 #include "compositor.h"
 #include "isource.h"
 #include "codec/gstdecoder.h"
+#include "interface/touchmapper.h"
+#include "filter/viewswitch.h"
 
 class DisplayView : public QWindow, public iEssentialRenderingTools
 {
@@ -38,6 +41,7 @@ private:
 
 protected:
     void exposeEvent(QExposeEvent *e) override;
+    void touchEvent(QTouchEvent *ev) override;
 };
 
 #endif // DISPLAYVIEW_H

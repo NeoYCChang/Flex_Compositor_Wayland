@@ -98,7 +98,7 @@ class Compositor : public QWaylandCompositor, public iSource
 {
     Q_OBJECT
 public:
-    Compositor(QString name, int id,  int w, int h);
+    Compositor(QString name, int id, QString socketName, int w, int h);
     ~Compositor() override;
     void create() override;
 
@@ -114,13 +114,14 @@ public:
     void handleKeyPress(quint32 nativeScanCode);
     void handleKeyRelease(quint32 nativeScanCode);
 
-//iSource
+    //iSource
 public:
     QSurfaceFormat getFormat() override;
     QSurface* getSurface() override;
     QSize getSize() override;
     QList<GLuint> getTextures() override;
     GLuint getEGLTexture() override;
+    void sendTouchEvent(QList<TouchMapper::MotionEvent> event) override;
 
 
 signals:
@@ -143,7 +144,8 @@ private:
     QPointer<View> m_mouseView;
     EGLCompositorTexture* m_eglCompositorTexture = nullptr;
     QOffscreenSurface *m_offscreenSurface = nullptr;
-    int m_pendingRenderCount = 0;
+    QMap<QString, QMap<int, int>> m_touchDevices;
+    QString m_socketName = "wayland-0";
 
 private:
     int m_width = 960;

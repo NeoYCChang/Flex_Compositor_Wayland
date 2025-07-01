@@ -47,10 +47,21 @@ GLuint GstDecoder::getEGLTexture()
     return m_eglCompositorTexture->getTextureID();
 }
 
+void GstDecoder::sendTouchEvent(QList<TouchMapper::MotionEvent> event)
+{
+    //QList<TouchMapper::MotionEvent> new_event(event);
+    emit sendTouchEventThread(event);
+}
+
 void GstDecoder::createGstDecoderThread()
 {
     m_gstDecoderThread = new GstDecoderThread(m_width, m_height, m_ip, m_port);
     connect(m_gstDecoderThread, &GstDecoderThread::triggerRender, this, &GstDecoder::onTriggerRender, Qt::QueuedConnection);
+    connect(this,
+            static_cast<void (GstDecoder::*)(QList<TouchMapper::MotionEvent>)>(&GstDecoder::sendTouchEventThread),
+            m_gstDecoderThread,
+            &GstDecoderThread::onSendTouchEvent,
+            Qt::QueuedConnection);
 }
 
 void GstDecoder::createOffscreenSurface()

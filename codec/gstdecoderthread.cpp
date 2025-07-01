@@ -36,6 +36,18 @@ void GstDecoderThread::fillTexturData(QOpenGLTexture *texture)
     }
 }
 
+void GstDecoderThread::onSendTouchEvent(QList<TouchMapper::MotionEvent> event)
+{
+    for (TouchMapper::MotionEvent &ev : event) {
+        ev.name = ev.name + m_url.toString();
+        ev.decoder_width = m_width;
+        ev.decoder_height = m_height;
+        std::unique_ptr<QJsonDocument> doc = TouchMapper::encodeToJson(ev);
+        emit sendTouchEvent(doc->toJson(QJsonDocument::Indented));
+    }
+
+}
+
 void GstDecoderThread::enqueueEncodedData(const QByteArray &data)
 {
 //    qDebug()<<"enqueueEncodedData"<<data.size();
@@ -142,6 +154,7 @@ void GstDecoderThread::createWebSocketClient()
 {
     m_webSocketClient = new WebSocketClient(m_url, this);
     connect(m_webSocketClient, &WebSocketClient::recieveByteArray, this, &GstDecoderThread::enqueueEncodedData, Qt::QueuedConnection);
+    connect(this, &GstDecoderThread::sendTouchEvent, m_webSocketClient, &WebSocketClient::onSendTouchEvent, Qt::QueuedConnection);
 }
 
 void GstDecoderThread::initialize()

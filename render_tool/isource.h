@@ -5,6 +5,8 @@
 #include <QSize>
 #include <QList>
 #include <QOpenGLContext>
+#include <QTouchEvent>
+#include "interface/touchmapper.h"
 
 class iSource
 {
@@ -16,5 +18,6 @@ public:
     virtual QSize getSize() = 0;
     virtual QList<GLuint> getTextures() = 0;
     virtual GLuint getEGLTexture() = 0;
+    virtual void sendTouchEvent(QList<TouchMapper::MotionEvent> event) = 0;
 };
 #endif // ISOURCE_H

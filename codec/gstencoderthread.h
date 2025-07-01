@@ -10,20 +10,23 @@
 #include <QSize>
 #include <QThread>
 #include "websocketserver.h"
+#include "interface/touchmapper.h"
 
-
+class GstEncoder;
 class GstEncoderThread : public QObject
 {
     Q_OBJECT
 public:
-    explicit GstEncoderThread(int w, int h, quint16 port, QObject *parent = nullptr);
+    explicit GstEncoderThread(GstEncoder* mainEncoder, int w, int h, quint16 port, QObject *parent = nullptr);
     ~GstEncoderThread();
 
 public slots:
     void enqueueImage(const QImage &image);
+    void onSendTouchEvent(const QByteArray& json);
 
 signals:
     void encodedFrame(QByteArray data);
+    void sendTouchEvent(QList<TouchMapper::MotionEvent> event);
 
 private:
     GstElement *m_pipeline = nullptr;
@@ -36,6 +39,7 @@ private:
     gsize m_frameSize = 0;
     WebSocketServer *m_webSocketServer = nullptr;
     QThread* m_thread = nullptr;
+    GstEncoder* m_mainEncoder = nullptr;
 
 private:
     static GstFlowReturn onNewSample(GstAppSink *sink, gpointer user_data);

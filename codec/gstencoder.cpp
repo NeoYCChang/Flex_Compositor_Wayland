@@ -56,10 +56,16 @@ void GstEncoder::initialize()
     createRender();
 }
 
+void GstEncoder::onSendTouchEvent(QList<TouchMapper::MotionEvent> event)
+{
+    m_source->sendTouchEvent(event);
+}
+
 
 void GstEncoder::createGstEncoderThread()
 {
-    m_gstEncoderThread = new GstEncoderThread(m_width, m_height, m_port);
+    m_gstEncoderThread = new GstEncoderThread(this, m_width, m_height, m_port);
+    connect(m_gstEncoderThread, &GstEncoderThread::sendTouchEvent, this, &GstEncoder::onSendTouchEvent,  Qt::QueuedConnection);
 }
 
 void GstEncoder::createOffscreenSurface()
@@ -76,7 +82,8 @@ void GstEncoder::createRender()
     if(m_source){
         if (Compositor *compositor = dynamic_cast<Compositor *>(m_source)) {
             connect(compositor, &Compositor::requestUpdate, m_render, &EGLRender::render_async, Qt::QueuedConnection);
-        } else {
+        } else if(ViewSwitch *viewSwitch = dynamic_cast<ViewSwitch *>(m_source)){
+            connect(viewSwitch, &ViewSwitch::requestUpdate, m_render, &EGLRender::render_async, Qt::QueuedConnection);
         }
     }
 }

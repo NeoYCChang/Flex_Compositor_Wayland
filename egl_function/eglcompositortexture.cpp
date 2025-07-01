@@ -20,7 +20,7 @@ EGLCompositorTexture::~EGLCompositorTexture()
 GLuint EGLCompositorTexture::getTextureID()
 {
     if(m_fbo){
-        m_fbo->texture();
+        return m_fbo->texture();
     }
     else{
         return 0;

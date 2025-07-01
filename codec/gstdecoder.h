@@ -8,6 +8,7 @@
 #include "egl_function/eglcompositortexture.h"
 #include "egl_function/eglhelper.h"
 #include "gstdecoderthread.h"
+#include "interface/touchmapper.h"
 
 class GstDecoder : public QObject, public iSource
 {
@@ -18,6 +19,7 @@ public:
 
 signals:
     void requestUpdate();
+    void sendTouchEventThread(QList<TouchMapper::MotionEvent> event);
 
 //iSource
 public:
@@ -26,6 +28,7 @@ public:
     QSize getSize() override;
     QList<GLuint> getTextures() override;
     GLuint getEGLTexture() override;
+    void sendTouchEvent(QList<TouchMapper::MotionEvent> event) override;
 
 private:
     int m_width = 960;

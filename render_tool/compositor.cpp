@@ -85,8 +85,8 @@ void View::initPosition(const QSize &screenSize, const QSize &surfaceSize)
     setGlobalPosition(QPoint(rand.bounded(xrange), rand.bounded(yrange)));
 }
 
-Compositor::Compositor(QString name, int id,  int w, int h)
-    : e_name(name), e_id(id), m_width(w), m_height(h)
+Compositor::Compositor(QString name, int id, QString socketName, int w, int h)
+    : e_name(name), e_id(id), m_socketName(socketName), m_width(w), m_height(h)
 {
     create();
     //connect(window, &Window::glReady, this, [this] { create(); });
@@ -108,6 +108,7 @@ Compositor::~Compositor()
 
 void Compositor::create()
 {
+    this->setSocketName(m_socketName.toUtf8());
     m_window = new QWindow();
     m_window->resize(m_width, m_height);
     QWaylandOutput *output = new QWaylandOutput(this, m_window);
@@ -233,11 +234,41 @@ GLuint Compositor::getEGLTexture()
     return m_eglCompositorTexture->getTextureID();
 }
 
+void Compositor::sendTouchEvent(QList<TouchMapper::MotionEvent> event)
+{
+    if(m_views.count() - 1 >= 0){
+        for (const TouchMapper::MotionEvent &ev : event) {
+            int actionIndex = ev.getActionIndex();
+            int id = ev.pointerProperties[actionIndex].id;
+            float x = ev.pointerCoords[actionIndex].x;
+            float y = ev.pointerCoords[actionIndex].y;
+            switch (ev.getAction()) {
+            case TouchMapper::AndroidMotionEventAction::Down:
+                defaultSeat()->sendTouchPointPressed(m_views[m_views.count() - 1]->surface(), id, QPointF(x, y));
+                break;
+            case TouchMapper::AndroidMotionEventAction::Up:
+                defaultSeat()->sendTouchPointReleased(m_views[m_views.count() - 1]->surface(), id, QPointF(x, y));
+                break;
+            case TouchMapper::AndroidMotionEventAction::Move:
+                defaultSeat()->sendTouchPointMoved(m_views[m_views.count() - 1]->surface(), id, QPointF(x, y));
+                break;
+            default:
+                break;
+            }
+        }
+        //defaultSeat()->sendFullTouchEvent(m_views[m_views.count() - 1]->surface(), event);
+        // defaultSeat()->sendTouchPointPressed(m_views[m_views.count() - 1]->surface(), 0, QPointF(0.0f,55.0f));
+        defaultSeat()->sendTouchFrameEvent(m_views[m_views.count() - 1]->surface()->client());
+    }
+}
+
 
 void Compositor::onIviSurfaceCreated(QWaylandIviSurface *iviSurface)
 {
+    iviSurface->sendConfigure(QSize(m_width, m_height));
     View *view = new View(QString::number(iviSurface->iviId()));
     view->setSurface(iviSurface->surface());
+    iviSurface->surface()->setPrimaryView(view);
     view->setOutput(outputFor(m_window));
 
     m_views << view;
@@ -248,8 +279,10 @@ void Compositor::onIviSurfaceCreated(QWaylandIviSurface *iviSurface)
 
 void Compositor::onToplevelCreated(QWaylandXdgToplevel *toplevel, QWaylandXdgSurface *xdgSurface)
 {
+    toplevel->sendFullscreen(QSize(m_width, m_height));
     View *view = new View(toplevel->appId());
     view->setSurface(xdgSurface->surface());
+    xdgSurface->surface()->setPrimaryView(view);
     view->setOutput(outputFor(m_window));
 
     m_views << view;
@@ -259,8 +292,10 @@ void Compositor::onToplevelCreated(QWaylandXdgToplevel *toplevel, QWaylandXdgSur
 
 void Compositor::onWlShellSurfaceCreated(QWaylandWlShellSurface *shellSurface)
 {
+    shellSurface->sendConfigure(QSize(m_width, m_height), QWaylandWlShellSurface::NoneEdge);
     View *view = new View(shellSurface->title());
     view->setSurface(shellSurface->surface());
+    shellSurface->surface()->setPrimaryView(view);
     view->setOutput(outputFor(m_window));
 
     m_views << view;

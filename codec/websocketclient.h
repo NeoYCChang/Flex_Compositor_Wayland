@@ -12,6 +12,9 @@ public:
     explicit WebSocketClient(const QUrl &url, QObject *parent = nullptr);
     ~WebSocketClient();
 
+public slots:
+    void onSendTouchEvent(const QByteArray& json);
+
 signals:
     void recieveByteArray(const QByteArray &message);
 

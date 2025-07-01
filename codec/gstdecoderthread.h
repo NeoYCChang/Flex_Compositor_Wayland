@@ -13,6 +13,7 @@
 #include <QMutexLocker>
 #include <QOpenGLTexture>
 #include "websocketclient.h"
+#include "interface/touchmapper.h"
 
 class GstDecoderThread : public QObject
 {
@@ -22,9 +23,13 @@ public:
     ~GstDecoderThread();
     void fillTexturData(QOpenGLTexture* texture);
 
+public slots:
+    void onSendTouchEvent(QList<TouchMapper::MotionEvent> event);
+
 signals:
     void decodeFrame(QByteArray data);
     void triggerRender();
+    void sendTouchEvent(const QByteArray& json);
 
 private:
     GstElement *m_pipeline = nullptr;

@@ -50,6 +50,8 @@ void DisplayView::initialize()
                 connect(compositor, &Compositor::requestUpdate, m_render, &EGLRender::render_async, Qt::QueuedConnection);
             } else if(GstDecoder *gstDecoder = dynamic_cast<GstDecoder *>(m_source)){
                 connect(gstDecoder, &GstDecoder::requestUpdate, m_render, &EGLRender::render_async, Qt::QueuedConnection);
+            } else if(ViewSwitch *viewSwitch = dynamic_cast<ViewSwitch *>(m_source)){
+                connect(viewSwitch, &ViewSwitch::requestUpdate, m_render, &EGLRender::render_async, Qt::QueuedConnection);
             }
 
         }
@@ -75,4 +77,10 @@ void DisplayView::exposeEvent(QExposeEvent *e)
         return;
     initialize();
     render();
+}
+
+void DisplayView::touchEvent(QTouchEvent *ev)
+{
+    QList<TouchMapper::MotionEvent> events = TouchMapper::obtainFromQTouchEvent(ev, e_name, QSize(width(),height()), m_textureCropSize->crop);
+    m_source->sendTouchEvent(events);
 }

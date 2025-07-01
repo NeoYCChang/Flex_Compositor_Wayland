@@ -12,6 +12,8 @@
 #include "egl_function/eglrender.h"
 #include "render_tool/isource.h"
 #include "render_tool/compositor.h"
+#include "interface/touchmapper.h"
+#include "filter/viewswitch.h"
 
 class GstEncoder : public QObject, public iEssentialRenderingTools {
     Q_OBJECT
@@ -48,6 +50,7 @@ private:
 
 private slots:
     void initialize();
+    void onSendTouchEvent(QList<TouchMapper::MotionEvent> event);
 };
 
 #endif // GSTENCODER_H

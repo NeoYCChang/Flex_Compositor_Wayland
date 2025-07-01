@@ -36,7 +36,8 @@ void WebSocketServer::onTextMessageReceived(const QString &message) {
 }
 
 void WebSocketServer::onBinaryMessageReceived(const QByteArray &message) {
-    qDebug() << "Binary message received:" << message.size() << "bytes";
+    //qDebug() << "Binary message received:" << message.size() << "bytes";
+    emit sendTouchEvent(message);
 }
 
 void WebSocketServer::onSocketDisconnected() {

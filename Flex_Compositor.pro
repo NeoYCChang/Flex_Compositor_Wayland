@@ -9,6 +9,8 @@ HEADERS += \
     codec/gstencoderthread.h \
     codec/websocketclient.h \
     codec/websocketserver.h \
+    filter/viewswitch.h \
+    interface/touchmapper.h \
     render_tool/compositor.h \
     egl_function/eglcompositortexture.h \
     egl_function/eglhelper.h \
@@ -26,6 +28,7 @@ SOURCES += main.cpp \
     codec/gstencoderthread.cpp \
     codec/websocketclient.cpp \
     codec/websocketserver.cpp \
+    filter/viewswitch.cpp \
     render_tool/compositor.cpp \
     egl_function/eglcompositortexture.cpp \
     egl_function/eglhelper.cpp \

@@ -61,3 +61,8 @@ void WebSocketClient::onBinaryMessageReceived(const QByteArray &message)
     emit recieveByteArray(message);
 }
 
+void WebSocketClient::onSendTouchEvent(const QByteArray &json)
+{
+    m_webSocket->sendBinaryMessage(json);
+}
+

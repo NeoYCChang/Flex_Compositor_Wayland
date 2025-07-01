@@ -1,7 +1,8 @@
 #include "gstencoderthread.h"
+#include "gstencoder.h"
 
-GstEncoderThread::GstEncoderThread(int w, int h, quint16 port, QObject *parent)
-    : QObject{parent}, m_width(w), m_height(h), m_port(port)
+GstEncoderThread::GstEncoderThread(GstEncoder* mainEncoder, int w, int h, quint16 port, QObject *parent)
+    : QObject{parent}, m_mainEncoder(mainEncoder), m_width(w), m_height(h), m_port(port)
 {
     m_thread = new QThread();
     this->moveToThread(m_thread);
@@ -54,6 +55,13 @@ void GstEncoderThread::enqueueImage(const QImage &image) {
     if (ret != GST_FLOW_OK) {
         qWarning() << "Failed to push buffer";
     }
+}
+
+void GstEncoderThread::onSendTouchEvent(const QByteArray &json)
+{
+    std::unique_ptr<QJsonDocument> doc = TouchMapper::decodeToJson(json);
+    QList<TouchMapper::MotionEvent> events = TouchMapper::obtainFromQJsonDocument(doc.get(), m_mainEncoder->getTextureCropSize()->crop);
+    emit sendTouchEvent(events);
 }
 
 GstFlowReturn GstEncoderThread::onNewSample(GstAppSink *sink, gpointer user_data)
@@ -124,6 +132,7 @@ void GstEncoderThread::createWebSocketServer()
 {
     m_webSocketServer = new WebSocketServer(m_port, this);
     connect(this, &GstEncoderThread::encodedFrame, m_webSocketServer, &WebSocketServer::sendMessageToAll,  Qt::QueuedConnection);
+    connect(m_webSocketServer, &WebSocketServer::sendTouchEvent, this, &GstEncoderThread::onSendTouchEvent,  Qt::QueuedConnection);
 }
 
 void GstEncoderThread::initialize()
