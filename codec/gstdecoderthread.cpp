@@ -118,19 +118,32 @@ void GstDecoderThread::createPipeLine()
 {
     gst_init(nullptr, nullptr);
 
+<<<<<<< HEAD
     //    m_pipeline = gst_parse_launch(
     //        "appsrc name=src  is-live=true ! h265parse config-interval=-1 ! avdec_h265 ! videoconvert ! video/x-raw,format=RGBA ! "
     //        "appsink name=sink emit-signals=true", nullptr);
 
     m_pipeline = gst_parse_launch(
         "appsrc name=src  is-live=true ! h265parse config-interval=-1 ! nvv4l2decoder ! nvvidconv ! video/x-raw,format=RGBA ! "
+=======
+//    m_pipeline = gst_parse_launch(
+//        "appsrc name=src  is-live=true ! h265parse config-interval=-1 ! avdec_h265 ! videoconvert ! video/x-raw,format=RGBA ! "
+//        "appsink name=sink emit-signals=true", nullptr);
+
+//    m_pipeline = gst_parse_launch(
+//        "appsrc name=src  is-live=true ! h265parse config-interval=-1 ! nvv4l2decoder ! nvvidconv ! video/x-raw,format=RGBA ! "
+//        "appsink name=sink emit-signals=true", nullptr);
+
+    m_pipeline = gst_parse_launch(
+        "appsrc name=src  is-live=true ! nvv4l2decoder ! nvvidconv ! video/x-raw,format=RGBA ! "
+>>>>>>> [1.5.2.0] 2025_07_17
         "appsink name=sink emit-signals=true", nullptr);
 
     m_appsrc = gst_bin_get_by_name(GST_BIN(m_pipeline), "src");
     m_appsink = gst_bin_get_by_name(GST_BIN(m_pipeline), "sink");
 
     // set appsrc caps
-    GstCaps *caps = gst_caps_new_simple("video/x-h265",
+    GstCaps *caps = gst_caps_new_simple("video/x-h264",
                                         "stream-format", G_TYPE_STRING, "byte-stream",
                                         "alignment", G_TYPE_STRING, "au",
                                         nullptr);

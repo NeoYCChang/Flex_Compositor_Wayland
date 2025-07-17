@@ -28,7 +28,13 @@ public:
     QSize getSize() override;
     QList<GLuint> getTextures() override;
     GLuint getEGLTexture() override;
-    void sendTouchEvent(QList<TouchMapper::MotionEvent> event) override;
+    void injectMotionEvent(QList<TouchMapper::MotionEvent> event) override;
+    int getID() override{
+        return e_id;
+    };
+    QString getName() override{
+        return e_name;
+    };
 
 private:
     int m_width = 960;

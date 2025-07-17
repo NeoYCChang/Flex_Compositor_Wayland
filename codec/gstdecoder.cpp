@@ -47,7 +47,7 @@ GLuint GstDecoder::getEGLTexture()
     return m_eglCompositorTexture->getTextureID();
 }
 
-void GstDecoder::sendTouchEvent(QList<TouchMapper::MotionEvent> event)
+void GstDecoder::injectMotionEvent(QList<TouchMapper::MotionEvent> event)
 {
     //QList<TouchMapper::MotionEvent> new_event(event);
     emit sendTouchEventThread(event);

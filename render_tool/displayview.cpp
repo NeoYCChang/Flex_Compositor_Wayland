@@ -82,5 +82,5 @@ void DisplayView::exposeEvent(QExposeEvent *e)
 void DisplayView::touchEvent(QTouchEvent *ev)
 {
     QList<TouchMapper::MotionEvent> events = TouchMapper::obtainFromQTouchEvent(ev, e_name, QSize(width(),height()), m_textureCropSize->crop);
-    m_source->sendTouchEvent(events);
+    m_source->injectMotionEvent(events);
 }

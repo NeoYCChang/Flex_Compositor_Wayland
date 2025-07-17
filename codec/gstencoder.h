@@ -25,6 +25,12 @@ public:
     QSize getSize() override;
     EGLHelper::TextureCropSize* getTextureCropSize() override;
     iSource* getSource() override;
+    int getID() override{
+        return e_id;
+    };
+    QString getName() override{
+        return e_name;
+    };
 
 public slots:
     void stop();

@@ -95,6 +95,7 @@ void GstEncoderThread::createPipeLine()
 {
     gst_init(nullptr, nullptr);
 
+<<<<<<< HEAD
     //    m_pipeline = gst_parse_launch(
     //        "appsrc name=src is-live=true ! videoconvert ! video/x-raw,format=I420 ! x265enc tune=zerolatency key-int-max=60 speed-preset=ultrafast bitrate=4150 ! "
     //        "h265parse config-interval=-1 ! "
@@ -104,6 +105,26 @@ void GstEncoderThread::createPipeLine()
         "appsrc name=src is-live=true ! nvvidconv ! video/x-raw(memory:NVMM),format=(string)NV12 ! nvv4l2h265enc preset-level=1 control-rate=1 bitrate=4150000 ! "
         "h265parse config-interval=-1 ! "
         "video/x-h265, stream-format=byte-stream ! appsink name=sink emit-signals=true", nullptr);
+=======
+//    m_pipeline = gst_parse_launch(
+//        "appsrc name=src is-live=true ! videoconvert ! video/x-raw,format=I420 ! x265enc tune=zerolatency key-int-max=60 speed-preset=ultrafast bitrate=4150 ! "
+//        "h265parse config-interval=-1 ! "
+//        "video/x-h265, stream-format=byte-stream ! appsink name=sink emit-signals=true", nullptr);
+
+//    m_pipeline = gst_parse_launch(
+//        "appsrc name=src is-live=true ! nvvidconv ! video/x-raw(memory:NVMM),format=(string)NV12 ! nvv4l2h265enc preset-level=1 control-rate=1 bitrate=4150000 ! "
+//          "h265parse config-interval=-1 ! "
+//        "video/x-h265, stream-format=byte-stream ! appsink name=sink emit-signals=true", nullptr);
+
+    // h264parse can add AUD (Access Unit Delimiter)
+//    m_pipeline = gst_parse_launch(
+//        "appsrc name=src is-live=true ! nvvidconv ! video/x-raw(memory:NVMM),format=(string)NV12 ! nvv4l2h264enc preset-level=1 control-rate=1 bitrate=4150000 ! "
+//        "h264parse config-interval=-1 ! "
+//        "video/x-h264, stream-format=byte-stream ! appsink name=sink emit-signals=true", nullptr);
+    m_pipeline = gst_parse_launch(
+        "appsrc name=src is-live=true ! nvvidconv ! video/x-raw(memory:NVMM),format=(string)NV12 ! nvv4l2h264enc insert-sps-pps=true iframeinterval=30 preset-level=1 control-rate=1 bitrate=4150000 ! "
+        "video/x-h264, stream-format=byte-stream ! appsink name=sink emit-signals=true", nullptr);
+>>>>>>> [1.5.2.0] 2025_07_17
 
     m_appsrc = gst_bin_get_by_name(GST_BIN(m_pipeline), "src");
     m_appsink = gst_bin_get_by_name(GST_BIN(m_pipeline), "sink");
@@ -119,6 +140,10 @@ void GstEncoderThread::createPipeLine()
     gst_caps_unref(caps);
     g_object_set(m_appsrc,
                  "block", FALSE,
+<<<<<<< HEAD
+=======
+                 "leaky-type", 2,
+>>>>>>> [1.5.2.0] 2025_07_17
                  nullptr);
 
     // set appsink to use signal mode

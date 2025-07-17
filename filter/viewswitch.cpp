@@ -62,13 +62,13 @@ GLuint ViewSwitch::getEGLTexture()
     }
 }
 
-void ViewSwitch::sendTouchEvent(QList<TouchMapper::MotionEvent> event)
+void ViewSwitch::injectMotionEvent(QList<TouchMapper::MotionEvent> event)
 {
     if(m_nowChannel < m_sourceList.count()){
-        m_sourceList[m_nowChannel]->sendTouchEvent(event);
+        m_sourceList[m_nowChannel]->injectMotionEvent(event);
     }
     else{
-        m_sourceList[0]->sendTouchEvent(event);
+        m_sourceList[0]->injectMotionEvent(event);
     }
 }
 
@@ -91,6 +91,7 @@ int ViewSwitch::getChannelIndex(int channel)
         if (m_channels[i] == channel) {
 
             nowChannel = i;
+            break;
         }
     }
     return nowChannel;

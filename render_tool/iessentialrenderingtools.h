@@ -7,8 +7,9 @@
 #include <QOpenGLContext>
 #include "isource.h"
 #include "egl_function/eglhelper.h"
+#include "interface/element.h"
 
-class iEssentialRenderingTools
+class iEssentialRenderingTools: iElement
 {
 public:
     virtual ~iEssentialRenderingTools() = default;

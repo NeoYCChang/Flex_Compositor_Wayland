@@ -43,8 +43,6 @@ class TouchMapper
 public:
     virtual ~TouchMapper() = default;
 
-    virtual void injectMotionEvent()= 0;
-
     static const quint8 start_byte = 0b01010101;
 
     struct PointerProperty{
@@ -94,6 +92,8 @@ public:
             return (action >> 8) & 0xff;
         }
     };
+
+    virtual void injectMotionEvent(QList<MotionEvent> event) = 0;
 
     //Since Android only handles a single action per event, while Qt may have multiple,
     //the event must be converted before being passed to the Android system.
@@ -159,6 +159,9 @@ public:
 
         QJsonObject obj = doc->object();
         ev.start = obj.value("start").toInt();
+        if(ev.start != start_byte){
+            return ev_list;
+        }
         ev.name = obj.value("name").toString();
         ev.decoder_width = obj.value("decoder_width").toInt();
         ev.decoder_height = obj.value("decoder_height").toInt();

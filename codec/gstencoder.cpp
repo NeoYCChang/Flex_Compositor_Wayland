@@ -58,7 +58,7 @@ void GstEncoder::initialize()
 
 void GstEncoder::onSendTouchEvent(QList<TouchMapper::MotionEvent> event)
 {
-    m_source->sendTouchEvent(event);
+    m_source->injectMotionEvent(event);
 }
 
 

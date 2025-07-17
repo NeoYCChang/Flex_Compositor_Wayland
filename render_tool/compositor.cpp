@@ -234,7 +234,7 @@ GLuint Compositor::getEGLTexture()
     return m_eglCompositorTexture->getTextureID();
 }
 
-void Compositor::sendTouchEvent(QList<TouchMapper::MotionEvent> event)
+void Compositor::injectMotionEvent(QList<TouchMapper::MotionEvent> event)
 {
     if(m_views.count() - 1 >= 0){
         for (const TouchMapper::MotionEvent &ev : event) {
