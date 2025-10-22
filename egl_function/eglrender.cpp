@@ -15,13 +15,15 @@ EGLRender::~EGLRender()
         m_thread->wait();         // Blocks until thread exits
     }
     delete m_thread;
+    dlclose(m_handle);
+    m_handle = nullptr;
+    m_auo_draw = nullptr;
 }
 
 void EGLRender::render_async()
 {
     if(m_isInit){
-        render();
-        //QMetaObject::invokeMethod(this, "render", Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, "render", Qt::QueuedConnection);
     }
 }
 
@@ -40,16 +42,25 @@ void EGLRender::render()
     f->glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     bindFBO();
-    m_program->bind();
-    m_vao->bind();
+
     GLuint textureid = m_renderTool->getSource()->getEGLTexture();
+    if(m_auo_draw){
+        AUOTexture tex = { .textureID = textureid, 
+            .width = m_renderTool->getSource()->getSize().width() , 
+            .height = m_renderTool->getSource()->getSize().height() };
+        m_auo_draw(tex, m_renderTool->getSize().width(), m_renderTool->getSize().height());
+    }
+    else{
+        m_program->bind();
+        m_vao->bind();
 
-    m_program->bind();
-    glBindTexture(GL_TEXTURE_2D, textureid);
-    f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        glBindTexture(GL_TEXTURE_2D, textureid);
+        f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 
-    m_program->release();
-    m_vao->release();
+        m_program->release();
+        m_vao->release();
+    }
+
     swapToSurface();
     releaseFBO();
     f->glFinish();
@@ -63,11 +74,11 @@ void EGLRender::init(iEssentialRenderingTools* renderTool, QOpenGLContext *share
     m_context->setFormat(renderTool->getFormat());
     m_context->create();
 
-    // m_thread = new QThread();
-    // m_context->moveToThread(m_thread);
-    // this->moveToThread(m_thread);
+    m_thread = new QThread();
+    m_context->moveToThread(m_thread);
+    this->moveToThread(m_thread);
 
-    // connect(m_thread, &QThread::started, this, [=]() {
+    connect(m_thread, &QThread::started, this, [=]() {
         if (!m_context->makeCurrent(renderTool->getSurface()))
             return;
         QOpenGLFunctions *f = m_context->functions();
@@ -103,10 +114,39 @@ void EGLRender::init(iEssentialRenderingTools* renderTool, QOpenGLContext *share
         setNormalMode(renderTool, m_program, m_vbo, m_vao);
         createFBO(renderTool);
         m_isInit = true;
+        init_dll();
         render_init();
-    // });
+    });
 
-    // m_thread->start();
+    m_thread->start();
+}
+
+void EGLRender::init_dll()
+{
+    QString appDir = QCoreApplication::applicationDirPath();
+    QString iniPath = QDir(appDir).filePath("flexCompositor.ini");
+    QSettings settings(iniPath, QSettings::IniFormat);
+    QString libPath = settings.value("env/libDraw", "").toString();
+
+    if (libPath.isEmpty()) {
+        qDebug() << "libDraw path not found in flexCompositor.ini";
+        return;
+    }
+
+    qDebug() << "Loading lib from:" << libPath;
+
+    m_handle = dlopen(libPath.toLocal8Bit().data(), RTLD_LAZY);
+    if (!m_handle) {
+        qDebug() << "dlopen error: " << dlerror() << "\n";
+        return;
+    }
+    m_auo_draw = (AUO_Draw)dlsym(m_handle, "auo_draw");
+
+    if (!m_auo_draw) {
+        qDebug() << "dlsym error: " << dlerror() << "\n";
+        dlclose(m_handle);
+        return;
+    }
 }
 
 void EGLRender::render_init()
@@ -124,16 +164,24 @@ void EGLRender::render_init()
     f->glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     bindFBO();
-    m_program->bind();
-    m_vao->bind();
+
     GLuint textureid = m_renderTool->getSource()->getEGLTexture();
+    if(m_auo_draw){
+        AUOTexture tex = { .textureID = textureid, 
+            .width = m_renderTool->getSource()->getSize().width() , 
+            .height = m_renderTool->getSource()->getSize().height() };
+        m_auo_draw(tex, m_renderTool->getSize().width(), m_renderTool->getSize().height());
+    }
+    else{
+        m_program->bind();
+        m_vao->bind();
 
-    m_program->bind();
-    glBindTexture(GL_TEXTURE_2D, textureid);
-    f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        glBindTexture(GL_TEXTURE_2D, textureid);
+        f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 
-    m_program->release();
-    m_vao->release();
+        m_program->release();
+        m_vao->release();
+    }
     swapToSurface();
     releaseFBO();
     notifyImageReady();

@@ -48,11 +48,11 @@ void DisplayView::initialize()
         m_render = new EGLRender(this, EGLHelper::context());
         if(m_source){
             if (Compositor *compositor = dynamic_cast<Compositor *>(m_source)) {
-                connect(compositor, &Compositor::requestUpdate, this, &DisplayView::requestUpdate, Qt::QueuedConnection);
+                connect(compositor, &Compositor::requestUpdate, m_render, &EGLRender::render_async, Qt::QueuedConnection);
             } else if(GstDecoder *gstDecoder = dynamic_cast<GstDecoder *>(m_source)){
-                connect(gstDecoder, &GstDecoder::requestUpdate, this, &DisplayView::requestUpdate, Qt::QueuedConnection);
+                connect(gstDecoder, &GstDecoder::requestUpdate, m_render, &EGLRender::render_async, Qt::QueuedConnection);
             } else if(ViewSwitch *viewSwitch = dynamic_cast<ViewSwitch *>(m_source)){
-                connect(viewSwitch, &ViewSwitch::requestUpdate, this, &DisplayView::requestUpdate, Qt::QueuedConnection);
+                connect(viewSwitch, &ViewSwitch::requestUpdate, m_render, &EGLRender::render_async, Qt::QueuedConnection);
             }
 
         }
@@ -69,14 +69,6 @@ void DisplayView::render()
     }
 }
 
-bool DisplayView::event(QEvent *event)
-{
-    if (event->type() == QEvent::UpdateRequest) {
-        render();
-        return true;
-    }
-    return QWindow::event(event);
-}
 
 void DisplayView::exposeEvent(QExposeEvent *e)
 {

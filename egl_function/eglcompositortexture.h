@@ -41,7 +41,6 @@ private:
     QOpenGLFramebufferObject *m_fbo = nullptr;
     bool m_isInit = false;
     QThread *m_thread = nullptr;
-    // QElapsedTimer m_renderTimer;
 
 private slots:
     void render();

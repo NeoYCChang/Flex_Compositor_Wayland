@@ -65,21 +65,72 @@
 #include "filter/viewswitch.h"
 #include <auo_client.h>
 #include <QtWaylandClient/private/qwaylandwindow_p.h>
-#include <QTimer>
-#include <QSurfaceFormat>
+#include <QMetaType>
+#include "interface/touchmapper.h"
 
-void setPosition(QWindow& win, int x, int y){
-    QPlatformWindow *handle = win.handle();
-    if(!handle){
+int main(int argc, char *argv[])
+{
+    QSurfaceFormat format;
+    format.setSwapInterval(0);
+    QSurfaceFormat::setDefaultFormat(format);
+
+    QGuiApplication app(argc, argv);
+    qRegisterMetaType<TouchMapper::MotionEvent>("TouchMapper::MotionEvent");
+    qRegisterMetaType<QList<TouchMapper::MotionEvent>>("QList<TouchMapper::MotionEvent>");
+    //QCoreApplication::setAttribute(Qt::AA_SynthesizeMouseForUnhandledTouchEvents, true);
+    QCoreApplication::setAttribute(Qt::AA_SynthesizeTouchForUnhandledMouseEvents, true);
+
+    // Compositor compositor0("arhud-0", 0, "arhud-0", 3840, 1080);
+
+
+    // QProcessEnvironment baseEnv = QProcessEnvironment::systemEnvironment();
+
+    // QString program = "./mediaplayer";
+
+    // // QStringList displays = { "orin-0", "orin-1", "orin-2" };
+    // // QStringList names = { "app-0", "app-1", "app-2" };
+
+    // // for (int i = 0; i < displays.size(); ++i) {
+    // QProcessEnvironment env = baseEnv;
+    // env.insert("QT_QPA_PLATFORM", "wayland");
+    // env.insert("WAYLAND_DISPLAY", "arhud-0");
+
+    // QStringList arguments;
+    // //arguments << names[i];
+
+    // QProcess *process = new QProcess();
+    // process->setProcessEnvironment(env);
+    // process->start(program, arguments);
+    // if (!process->waitForStarted(1000)) {
+    //     //qDebug() << "Failed to start" << names[i];
+    //     QByteArray err = process->readAllStandardError();
+    //     if (!err.isEmpty()) {
+    //         qDebug() << "  ➤ stderr:" << err;
+    //     } else {
+    //         qDebug() << "  ➤ stderr: (empty)";
+    //     }
+    // } else {
+    //     //qDebug() << "Started" << names[i] << "on display" << displays[i];
+    // }
+    // // }
+
+
+    GstDecoder decoder("gst", 0, 3840, 900, "192.168.1.5", 50000);
+
+
+    DisplayView display0("displayview0",0, &decoder, QRect(0,0,3840,900));
+    display0.create();
+    QPlatformWindow *handle0 = display0.handle();
+    if(!handle0){
         qDebug()<<"not have handle";
     }
-    if (auto *waylandWindow = dynamic_cast<QtWaylandClient::QWaylandWindow *>(handle)) {
+    if (auto *waylandWindow = dynamic_cast<QtWaylandClient::QWaylandWindow *>(handle0)) {
         struct wl_surface *surface = waylandWindow->wlSurface();
         QtWaylandClient::QWaylandDisplay * waylandDisplay = waylandWindow->display();
         struct wl_display *display = waylandDisplay->wl_display();
         struct auo_context *ctx = auo_client_init(display);
         if (ctx) {
-            auo_client_set_position(ctx, surface, x, y);
+            auo_client_set_position(ctx, surface, 0, 0);
             auo_client_destroy(ctx);
         }
         // use surface...
@@ -87,75 +138,10 @@ void setPosition(QWindow& win, int x, int y){
     else{
         qDebug()<<"can't convert to QWaylandWindow";
     }
-}
-
-int main(int argc, char *argv[])
-{
-    QSurfaceFormat format;
-    format.setSwapInterval(0);
-    QSurfaceFormat::setDefaultFormat(format);
-    QGuiApplication app(argc, argv);
-    //QCoreApplication::setAttribute(Qt::AA_SynthesizeMouseForUnhandledTouchEvents, true);
-    QCoreApplication::setAttribute(Qt::AA_SynthesizeTouchForUnhandledMouseEvents, true);
-
-    Compositor compositor0("arhud-0", 0, "arhud-0", 3840, 1080);
-
-
-    QProcessEnvironment baseEnv = QProcessEnvironment::systemEnvironment();
-
-    QString program = "./mediaplayer";
-
-    // QStringList displays = { "orin-0", "orin-1", "orin-2" };
-    // QStringList names = { "app-0", "app-1", "app-2" };
-
-    // for (int i = 0; i < displays.size(); ++i) {
-    QProcessEnvironment env = baseEnv;
-    env.insert("QT_QPA_PLATFORM", "wayland");
-    env.insert("WAYLAND_DISPLAY", "arhud-0");
-
-    QStringList arguments;
-    //arguments << names[i];
-
-    QProcess *process = new QProcess();
-    process->setProcessEnvironment(env);
-    process->start(program, arguments);
-    if (!process->waitForStarted(1000)) {
-        //qDebug() << "Failed to start" << names[i];
-        QByteArray err = process->readAllStandardError();
-        if (!err.isEmpty()) {
-            qDebug() << "  ➤ stderr:" << err;
-        } else {
-            qDebug() << "  ➤ stderr: (empty)";
-        }
-    } else {
-        //qDebug() << "Started" << names[i] << "on display" << displays[i];
-    }
-    // }
-
-
-
-    //GstDecoder decoder("gst", 0, 1920, 1080, "127.0.0.1", 50000);
-
-
-    DisplayView display0("displayview0",0, &compositor0, QRect(0,0,3840,1080));
-    display0.create();
-    setPosition(display0, 0, 0);
-    display0.resize(1843, 519);
+    display0.setFlags(Qt::FramelessWindowHint);
+    display0.setPosition(0,0);
+    display0.resize(1920, 900);
     display0.show();
-
-    DisplayView display1("displayview1",0, &compositor0, QRect(0,0,1920,1080));
-    display1.create();
-    display1.setFlags(Qt::FramelessWindowHint);
-    setPosition(display1, 1920, 0);
-    display1.resize(1920, 1080);
-    display1.show();
-
-    DisplayView display2("displayview2",0, &compositor0, QRect(1920,0,1920,1080));
-    display2.create();
-    display2.setFlags(Qt::FramelessWindowHint);
-    setPosition(display2, 3840, 0);
-    display2.resize(800, 468);
-    display2.show();
 
 
 

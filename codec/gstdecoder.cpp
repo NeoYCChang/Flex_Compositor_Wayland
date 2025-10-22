@@ -9,7 +9,8 @@ GstDecoder::GstDecoder(QString name, int id,  int w, int h, QString ip, quint16 
 GstDecoder::~GstDecoder()
 {
     delete m_offscreenSurface;
-    delete m_eglCompositorTexture;
+    //delete m_eglCompositorTexture;
+    delete m_eglCompositorTexture_nv12;
     delete m_gstDecoderThread;
 }
 
@@ -30,21 +31,28 @@ QSize GstDecoder::getSize()
 
 QList<GLuint> GstDecoder::getTextures()
 {
-    if(!m_texture){
-        m_texture = new QOpenGLTexture(QOpenGLTexture::Target2D);
-        m_texture->setFormat(QOpenGLTexture::RGBA8_UNorm);
-        m_texture->setSize(m_width, m_height);
-        m_texture->allocateStorage();
+    if(!m_TexY){
+        m_TexY = new QOpenGLTexture(QOpenGLTexture::Target2D);
+        m_TexY->setFormat(QOpenGLTexture::R8_UNorm);
+        m_TexY->setSize(m_width, m_height);
+        m_TexY->allocateStorage();
     }
-    m_gstDecoderThread->fillTexturData(m_texture);
+    if(!m_TexUV){
+        m_TexUV = new QOpenGLTexture(QOpenGLTexture::Target2D);
+        m_TexUV->setFormat(QOpenGLTexture::RG8_UNorm);
+        m_TexUV->setSize(m_width/2, m_height/2);
+        m_TexUV->allocateStorage();
+    }
+    m_gstDecoderThread->fillTexturData(m_TexY, m_TexUV);
     QList<GLuint> list;
-    list << m_texture->textureId();
+    list << m_TexY->textureId() << m_TexUV->textureId();
     return list;
 }
 
 GLuint GstDecoder::getEGLTexture()
 {
-    return m_eglCompositorTexture->getTextureID();
+    //return m_eglCompositorTexture->getTextureID();
+    return m_eglCompositorTexture_nv12->getTextureID();
 }
 
 void GstDecoder::sendTouchEvent(QList<TouchMapper::MotionEvent> event)
@@ -73,8 +81,10 @@ void GstDecoder::createOffscreenSurface()
 
 void GstDecoder::createRender()
 {
-    m_eglCompositorTexture = new EGLCompositorTexture(this, EGLHelper::context());
-    connect(m_eglCompositorTexture, &EGLCompositorTexture::render_finish, this, &GstDecoder::onRender_finish);
+    // m_eglCompositorTexture = new EGLCompositorTexture(this, EGLHelper::context());
+    // connect(m_eglCompositorTexture, &EGLCompositorTexture::render_finish, this, &GstDecoder::onRender_finish);
+    m_eglCompositorTexture_nv12 = new EGLCompositorTexture_NV12(this, EGLHelper::context());
+    connect(m_eglCompositorTexture_nv12, &EGLCompositorTexture_NV12::render_finish, this, &GstDecoder::onRender_finish);
 }
 
 void GstDecoder::onRender_finish()
@@ -91,6 +101,7 @@ void GstDecoder::initialize()
 
 void GstDecoder::onTriggerRender()
 {
-    m_eglCompositorTexture->render_async();
+    //m_eglCompositorTexture->render_async();
+    m_eglCompositorTexture_nv12->render_async();
 }
 

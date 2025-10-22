@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QWebSocket>
 #include <QTimer>
+#include <QThread>
 
 class WebSocketClient : public QObject
 {

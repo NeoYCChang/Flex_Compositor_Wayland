@@ -46,7 +46,7 @@ void WebSocketClient::onDisconnected()
     qDebug() << "WebSocket error:" << m_webSocket->error();
 
     if (m_webSocket->state() != QAbstractSocket::ConnectedState &&
-        !m_retryTimer.isActive() && m_webSocket->error() != QAbstractSocket::UnknownSocketError) {
+        !m_retryTimer.isActive()) {
         m_retryTimer.start();
     }
 }

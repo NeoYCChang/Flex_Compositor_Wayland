@@ -36,7 +36,8 @@ void EGLCompositorTexture::render_async()
 
 void EGLCompositorTexture::render()
 {
-    // m_renderTimer.restart(); 
+    // QElapsedTimer timer;
+    // timer.start(); 
     if (!m_context->makeCurrent(m_source->getSurface()))
         return;
     QOpenGLFunctions *f = m_context->functions();
@@ -61,14 +62,6 @@ void EGLCompositorTexture::render()
     releaseFBO();
     f->glFinish();
     emit render_finish();
-
-    // qint64 elapsed = m_renderTimer.elapsed();  // elapsed time in milliseconds
-    // const qint64 targetFrameTime = 17; // 60 FPS = 1000ms / 60 ≈ 16.67ms
-    // if (elapsed < targetFrameTime) {
-    //     qDebug()<<"sleep:"<<targetFrameTime - elapsed;
-    //     QThread::msleep(targetFrameTime - elapsed);
-    // }
-    
     // qDebug() << "enqueueImage elapsed:" << timer.nsecsElapsed() / 1e6 << "ms";  // 顯示毫秒（浮點數）
 }
 
