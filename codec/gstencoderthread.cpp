@@ -113,7 +113,7 @@ void GstEncoderThread::createPipeLine()
     gst_app_src_set_caps(GST_APP_SRC(m_appsrc), caps);
     gst_caps_unref(caps);
     g_object_set(m_appsrc,
-                 "block", FALSE, // 阻塞直到有空间
+                 "block", FALSE,
                  nullptr);
 
     // set appsink to use signal mode

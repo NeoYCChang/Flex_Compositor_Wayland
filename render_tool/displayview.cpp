@@ -9,6 +9,7 @@ DisplayView::DisplayView(QString name, int id, iSource* source, QRect cropTextur
     // this->moveToThread(m_thread);
     // connect(m_thread, &QThread::started, this, &DisplayView::initialize);
     // m_thread->start();
+    setTitle(name);
 }
 
 DisplayView::~DisplayView()
@@ -47,11 +48,11 @@ void DisplayView::initialize()
         m_render = new EGLRender(this, EGLHelper::context());
         if(m_source){
             if (Compositor *compositor = dynamic_cast<Compositor *>(m_source)) {
-                connect(compositor, &Compositor::requestUpdate, m_render, &EGLRender::render_async, Qt::QueuedConnection);
+                connect(compositor, &Compositor::requestUpdate, this, &DisplayView::requestUpdate, Qt::QueuedConnection);
             } else if(GstDecoder *gstDecoder = dynamic_cast<GstDecoder *>(m_source)){
-                connect(gstDecoder, &GstDecoder::requestUpdate, m_render, &EGLRender::render_async, Qt::QueuedConnection);
+                connect(gstDecoder, &GstDecoder::requestUpdate, this, &DisplayView::requestUpdate, Qt::QueuedConnection);
             } else if(ViewSwitch *viewSwitch = dynamic_cast<ViewSwitch *>(m_source)){
-                connect(viewSwitch, &ViewSwitch::requestUpdate, m_render, &EGLRender::render_async, Qt::QueuedConnection);
+                connect(viewSwitch, &ViewSwitch::requestUpdate, this, &DisplayView::requestUpdate, Qt::QueuedConnection);
             }
 
         }
@@ -68,6 +69,14 @@ void DisplayView::render()
     }
 }
 
+bool DisplayView::event(QEvent *event)
+{
+    if (event->type() == QEvent::UpdateRequest) {
+        render();
+        return true;
+    }
+    return QWindow::event(event);
+}
 
 void DisplayView::exposeEvent(QExposeEvent *e)
 {
@@ -78,6 +87,8 @@ void DisplayView::exposeEvent(QExposeEvent *e)
     initialize();
     render();
 }
+
+
 
 void DisplayView::touchEvent(QTouchEvent *ev)
 {

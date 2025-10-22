@@ -1,6 +1,7 @@
-QT += gui waylandcompositor websockets
+QT += gui waylandcompositor websockets waylandclient-private
 
 LIBS += -L ../../lib
+
 
 HEADERS += \
     codec/gstdecoder.h \
@@ -36,9 +37,10 @@ SOURCES += main.cpp \
     render_tool/displayview.cpp \
     window.cpp \
     window_controller/extend_display.cpp
-INCLUDEPATH += /usr/include/gstreamer-1.0 \
-               /usr/include/glib-2.0 \
-               /usr/lib/x86_64-linux-gnu/glib-2.0/include
 
-LIBS += -lgstreamer-1.0 -lgstbase-1.0 -lgstapp-1.0 -lglib-2.0 -lgobject-2.0
+CONFIG += link_pkgconfig
+PKGCONFIG += gstreamer-1.0 gstreamer-app-1.0
+
+INCLUDEPATH += $$[QT_SYSROOT]/usr/include/weston
+LIBS += -L$$[QT_SYSROOT]/usr/lib/weston -lauo_client
 

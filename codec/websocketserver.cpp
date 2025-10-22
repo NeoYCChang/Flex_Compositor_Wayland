@@ -50,7 +50,7 @@ void WebSocketServer::onSocketDisconnected() {
 }
 
 void WebSocketServer::sendMessageToAll(const QByteArray &data) {
-    for (QWebSocket *client : std::as_const(m_clients)) {
+    for (QWebSocket *const &client : m_clients) {
         if (client->isValid()) {
             client->sendBinaryMessage(data);
         }

@@ -6,13 +6,28 @@
 #include <QTouchEvent>
 #include <QByteArray>
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    #include <TouchPointType>
+    typedef QEventPoint TouchPointType;
+    #define TOUCH_POINTS(ev) (ev->points())
+    #define TOUCH_POS(pt) (pt.position())
+    #define TOUCH_SCENE_POS(pt) (pt.scenePosition())
+    #define TOUCH_GLOBAL_POS(pt) (pt.globalPosition())
+#else
+    typedef QTouchEvent::TouchPoint TouchPointType;
+    #define TOUCH_POINTS(ev) (ev->touchPoints())
+    #define TOUCH_POS(pt) (pt.pos())
+    #define TOUCH_SCENE_POS(pt) (pt.scenePos())
+    #define TOUCH_GLOBAL_POS(pt) (pt.screenPos())
+#endif
+
 #define ADD_FIELD(obj, field, ev) obj[#field] = ev.field;
 
 // #define SET_MOTION_TIME(motion, touch) \
 // { \
 //     qint64 earliestPressTime = std::numeric_limits<qint64>::max(); \
 //     qint64 latestTime = 0;\
-//     for (const QEventPoint &pt : touch->points()) { \
+//     for (const TouchPointType &pt : touch->points()) { \
 //         qint64 pressTime = pt.pressTimestamp(); \
 //         qint64 eventTime = pt.timestamp(); \
 //         if (pressTime < earliestPressTime) { \
@@ -29,7 +44,7 @@
 
 // #define ADD_MOTION_COORDS(motion, pts) \
 // { \
-//         for (const QEventPoint &pt : pts) { \
+//         for (const TouchPointType &pt : pts) { \
 //             PointerCoord new_coord{  \
 // pt.position().x(), pt.position().y(), pt.pressure(),
 //             }; \
@@ -105,10 +120,10 @@ public:
         stationaryMotionEvent.decoder_height = decoder_height;
         setMotionDownTime(stationaryMotionEvent, ev);
 
-        QList<QEventPoint> active_pts;
-        QList<QEventPoint> stationary_pts;
+        QList<TouchPointType> active_pts;
+        QList<TouchPointType> stationary_pts;
         //Points where the score does not change and where it does
-        classifyPoints(ev->points(), active_pts, stationary_pts);
+        classifyPoints(TOUCH_POINTS(ev), active_pts, stationary_pts);
 
         addMotionProperties(stationaryMotionEvent, stationary_pts);
         addMotionCoords(stationaryMotionEvent, stationary_pts, viewSize, sourceMapping);
@@ -122,7 +137,7 @@ public:
         stationaryMotionEvent.source = 20482; // SOURCE_TOUCHSCREEN in Android
         stationaryMotionEvent.flags = 0;
 
-        return obtain_active_pt(stationaryMotionEvent, ev->points(), viewSize, sourceMapping);
+        return obtain_active_pt(stationaryMotionEvent, TOUCH_POINTS(ev), viewSize, sourceMapping);
     }
 
     static QList<MotionEvent> obtainFromQTouchEvent(QTouchEvent *ev, QString name, QSize viewSize, QRect sourceMapping){
@@ -133,10 +148,10 @@ public:
         stationaryMotionEvent.decoder_height = 0;
         setMotionDownTime(stationaryMotionEvent, ev);
 
-        QList<QEventPoint> active_pts;
-        QList<QEventPoint> stationary_pts;
+        QList<TouchPointType> active_pts;
+        QList<TouchPointType> stationary_pts;
         //Points where the score does not change and where it does
-        classifyPoints(ev->points(), active_pts, stationary_pts);
+        classifyPoints(TOUCH_POINTS(ev), active_pts, stationary_pts);
 
         addMotionProperties(stationaryMotionEvent, stationary_pts);
         addMotionCoords(stationaryMotionEvent, stationary_pts, viewSize, sourceMapping);
@@ -150,7 +165,7 @@ public:
         stationaryMotionEvent.source = 20482; // SOURCE_TOUCHSCREEN in Android
         stationaryMotionEvent.flags = 0;
 
-        return obtain_active_pt(stationaryMotionEvent, ev->points(), viewSize, sourceMapping);
+        return obtain_active_pt(stationaryMotionEvent, TOUCH_POINTS(ev), viewSize, sourceMapping);
     }
 
     static QList<MotionEvent> obtainFromQJsonDocument(QJsonDocument *doc, QRect sourceMapping){
@@ -238,24 +253,24 @@ public:
         }
     }
 
-    static std::unique_ptr<QTouchEvent> mappingSourceTouch(QTouchEvent* ev, QSize viewSize, QRect sourceMapping){
+    // static std::unique_ptr<QTouchEvent> mappingSourceTouch(QTouchEvent* ev, QSize viewSize, QRect sourceMapping){
 
-        QList<QEventPoint> newPoints;
-        qDebug()<< ev->points().count();
-        for (const QEventPoint &pt : ev->points()) {
-            float x = pt.position().x() * (sourceMapping.width()-1) / (viewSize.width()-1) + sourceMapping.x();
-            float y = pt.position().y() * (sourceMapping.height()-1) / (viewSize.height()-1) + sourceMapping.y();
-            qDebug()<< x<<y;
-            QPointF position(x, y);
-            QEventPoint new_pt(pt.id(), pt.state(), pt.scenePosition(), pt.globalPosition());
-            newPoints.append(new_pt);
-        }
-        qDebug()<<"mappingSourceTouch";
-        std::unique_ptr<QTouchEvent> new_ev = std::make_unique<QTouchEvent>(
-            ev->type(), ev->pointingDevice(), Qt::NoModifier, newPoints);
-        qDebug()<<"mappingSourceTouch"<<new_ev->points()[0].position().x();
-        return new_ev;
-    }
+    //     QList<TouchPointType> newPoints;
+    //     qDebug()<< TOUCH_POINTS(ev).count();
+    //     for (const TouchPointType &pt : TOUCH_POINTS(ev)) {
+    //         float x = TOUCH_POS(pt).x() * (sourceMapping.width()-1) / (viewSize.width()-1) + sourceMapping.x();
+    //         float y = TOUCH_POS(pt).y() * (sourceMapping.height()-1) / (viewSize.height()-1) + sourceMapping.y();
+    //         qDebug()<< x<<y;
+    //         QPointF position(x, y);
+    //         TouchPointType new_pt(pt.id(), pt.state(), TOUCH_SCENE_POS(pt), TOUCH_GLOBAL_POS(pt));
+    //         newPoints.append(new_pt);
+    //     }
+    //     qDebug()<<"mappingSourceTouch";
+    //     std::unique_ptr<QTouchEvent> new_ev = std::make_unique<QTouchEvent>(
+    //         ev->type(), ev->pointingDevice(), Qt::NoModifier, newPoints);
+    //     qDebug()<<"mappingSourceTouch"<<TOUCH_POS(TOUCH_POINTS(new_ev)[0]).x();
+    //     return new_ev;
+    // }
 
     // static MotionEvent* decodeFromJson(QString json) {
     //     QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8());
@@ -300,8 +315,13 @@ private:
 
     static inline void setMotionDownTime(TouchMapper::MotionEvent &motion, QTouchEvent *touch) {
         qint64 earliestPressTime = std::numeric_limits<qint64>::max();
-        for (const QEventPoint &pt : touch->points()) {
+        for (const TouchPointType &pt : TOUCH_POINTS(touch)) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 2, 0)
             qint64 pressTime = pt.pressTimestamp();
+#else
+            // Fallback for Qt5: use event timestamp (not perfect)
+            qint64 pressTime = touch->timestamp();
+#endif
             if (pressTime < earliestPressTime) {
                 earliestPressTime = pressTime;
             }
@@ -309,39 +329,49 @@ private:
         motion.downTime = earliestPressTime;
     }
     // PointerProperty.tooltype: (MotionEven tooltype 1 is FINGER in Android)
-    static inline void addMotionProperties(TouchMapper::MotionEvent &motion, const QList<QEventPoint> &pts) {
-        for (const QEventPoint &pt : pts) {
+    static inline void addMotionProperties(TouchMapper::MotionEvent &motion, const QList<TouchPointType> &pts) {
+        for (const TouchPointType &pt : pts) {
             TouchMapper::PointerProperty new_prop{ pt.id(), 1 };
             motion.pointerProperties << new_prop;
         }
     }
 
-    static inline void addMotionCoords(TouchMapper::MotionEvent &motion, const QList<QEventPoint> &pts, QSize viewSize, QRect sourceMapping) {
-        for (const QEventPoint &pt : pts) {
-            float x = pt.position().x() * (sourceMapping.width()-1) / (viewSize.width()-1) + sourceMapping.x();
-            float y = pt.position().y() * (sourceMapping.height()-1) / (viewSize.height()-1) + sourceMapping.y();
+    static inline void addMotionCoords(TouchMapper::MotionEvent &motion, const QList<TouchPointType> &pts, QSize viewSize, QRect sourceMapping) {
+        for (const TouchPointType &pt : pts) {
+            float x = TOUCH_POS(pt).x() * (sourceMapping.width()-1) / (viewSize.width()-1) + sourceMapping.x();
+            float y = TOUCH_POS(pt).y() * (sourceMapping.height()-1) / (viewSize.height()-1) + sourceMapping.y();
             TouchMapper::PointerCoord new_coord{ x, y,
                                                 (float)pt.pressure(), (float)pt.ellipseDiameters().width() };
             motion.pointerCoords << new_coord;
         }
     }
 
-    static void classifyPoints(const QList<QEventPoint>& in_pts, QList<QEventPoint>& active_pts, QList<QEventPoint>& stationary_pts){
-        QList<QEventPoint> out_pts = sortPoints(in_pts);
-        for(const QEventPoint &pt : out_pts){
-            if(pt.state() != QEventPoint::Unknown){
-                if(pt.state() == QEventPoint::Stationary){
+    static void classifyPoints(const QList<TouchPointType>& in_pts, QList<TouchPointType>& active_pts, QList<TouchPointType>& stationary_pts){
+        QList<TouchPointType> out_pts = sortPoints(in_pts);
+        for(const TouchPointType &pt : out_pts){
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+            if(pt.state() != TouchPointType::Unknown){
+                if(pt.state() == TouchPointType::Stationary){
                     stationary_pts.append(pt);
                 }
                 else{
                     active_pts.append(pt);
                 }
             }
+#else
+            if(pt.state() == Qt::TouchPointStationary){
+                stationary_pts.append(pt);
+            }
+            else{
+                active_pts.append(pt);
+            }
+#endif
         }
     }
 
-    static const QList<QEventPoint> sortPoints(const QList<QEventPoint>& in_pts){
-        QList<QEventPoint> out_pts;
+    static const QList<TouchPointType> sortPoints(const QList<TouchPointType>& in_pts){
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+        QList<TouchPointType> out_pts;
         if(in_pts.size() ==  0){
             return  out_pts;
         }
@@ -349,7 +379,7 @@ private:
             out_pts.append(in_pts[0]);
         }
         for(int i = 1; i < in_pts.size(); i++){
-            const QEventPoint pt = in_pts[i];
+            const TouchPointType pt = in_pts[i];
             if(pt.timestamp() < out_pts[0].timestamp()){
                 out_pts.prepend(pt);
             }
@@ -358,21 +388,27 @@ private:
             }
         }
         return out_pts;
+#else
+        return in_pts;
+#endif
+
     }
 
-    static QList<MotionEvent> obtain_active_pt(MotionEvent &motion, const QList<QEventPoint> &active_pts, QSize viewSize, QRect sourceMapping){
+    static QList<MotionEvent> obtain_active_pt(MotionEvent &motion, const QList<TouchPointType> &active_pts, QSize viewSize, QRect sourceMapping){
         MotionEvent current_motion = motion;
         QList<MotionEvent> motion_list;
-        for (const QEventPoint &pt : active_pts) {
+        for (const TouchPointType &pt : active_pts) {
             MotionEvent new_motion = current_motion;
             int actionMasked = (int)convertToAndroidState(pt.state(), new_motion);
             int pointerIndex = new_motion.pointerCoords.length();
             int action = actionMasked | (pointerIndex << 8);
-            new_motion.eventTime = pt.timestamp();
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+            new_motion.eventTime = pt.timestamp();        
+#endif
             new_motion.action = action;
             TouchMapper::PointerProperty new_prop{ pt.id(), 1 };
-            float x = pt.position().x() * (sourceMapping.width()-1) / (viewSize.width()-1) + sourceMapping.x();
-            float y = pt.position().y() * (sourceMapping.height()-1) / (viewSize.height()-1) + sourceMapping.y();
+            float x = TOUCH_POS(pt).x() * (sourceMapping.width()-1) / (viewSize.width()-1) + sourceMapping.x();
+            float y = TOUCH_POS(pt).y() * (sourceMapping.height()-1) / (viewSize.height()-1) + sourceMapping.y();
             TouchMapper::PointerCoord new_coord{ x, y,
                                                 (float)pt.pressure(), (float)pt.ellipseDiameters().width() };
             new_motion.pointerProperties << new_prop;
@@ -385,13 +421,20 @@ private:
         return motion_list;
     }
 
-    static AndroidMotionEventAction convertToAndroidState(QEventPoint::State state, MotionEvent &motion){
+    static AndroidMotionEventAction convertToAndroidState(
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+        QEventPoint::State state,
+#else
+        Qt::TouchPointState state,
+#endif
+        MotionEvent &motion)
+    {
         switch (state) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
         case QEventPoint::Pressed:
             if(motion.pointerCoords.length() == 0){
                 return AndroidMotionEventAction::Down;
-            }
-            else{
+            } else {
                 return AndroidMotionEventAction::PointerDown;
             }
             break;
@@ -401,11 +444,29 @@ private:
         case QEventPoint::Released:
             if(motion.pointerCoords.length() == 0){
                 return AndroidMotionEventAction::Up;
-            }
-            else{
+            } else {
                 return AndroidMotionEventAction::PointerUp;
             }
             break;
+#else
+        case Qt::TouchPointPressed:
+            if(motion.pointerCoords.length() == 0){
+                return AndroidMotionEventAction::Down;
+            } else {
+                return AndroidMotionEventAction::PointerDown;
+            }
+            break;
+        case Qt::TouchPointMoved:
+            return AndroidMotionEventAction::Move;
+            break;
+        case Qt::TouchPointReleased:
+            if(motion.pointerCoords.length() == 0){
+                return AndroidMotionEventAction::Up;
+            } else {
+                return AndroidMotionEventAction::PointerUp;
+            }
+            break;
+#endif
         default:
             return AndroidMotionEventAction::Cancel;
             break;

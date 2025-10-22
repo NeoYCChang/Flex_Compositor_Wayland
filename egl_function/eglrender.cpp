@@ -20,7 +20,8 @@ EGLRender::~EGLRender()
 void EGLRender::render_async()
 {
     if(m_isInit){
-        QMetaObject::invokeMethod(this, "render", Qt::QueuedConnection);
+        render();
+        //QMetaObject::invokeMethod(this, "render", Qt::QueuedConnection);
     }
 }
 
@@ -62,11 +63,11 @@ void EGLRender::init(iEssentialRenderingTools* renderTool, QOpenGLContext *share
     m_context->setFormat(renderTool->getFormat());
     m_context->create();
 
-    m_thread = new QThread();
-    m_context->moveToThread(m_thread);
-    this->moveToThread(m_thread);
+    // m_thread = new QThread();
+    // m_context->moveToThread(m_thread);
+    // this->moveToThread(m_thread);
 
-    connect(m_thread, &QThread::started, this, [=]() {
+    // connect(m_thread, &QThread::started, this, [=]() {
         if (!m_context->makeCurrent(renderTool->getSurface()))
             return;
         QOpenGLFunctions *f = m_context->functions();
@@ -103,9 +104,9 @@ void EGLRender::init(iEssentialRenderingTools* renderTool, QOpenGLContext *share
         createFBO(renderTool);
         m_isInit = true;
         render_init();
-    });
+    // });
 
-    m_thread->start();
+    // m_thread->start();
 }
 
 void EGLRender::render_init()

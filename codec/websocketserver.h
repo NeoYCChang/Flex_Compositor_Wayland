@@ -13,7 +13,7 @@ public:
     ~WebSocketServer();
 
 public slots:
-    void sendMessageToAll(const QByteArray &data);  // 可用來傳送 H.265 QByteArray
+    void sendMessageToAll(const QByteArray &data);
 
 signals:
     void sendTouchEvent(const QByteArray& json);

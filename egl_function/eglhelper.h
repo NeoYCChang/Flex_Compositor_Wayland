@@ -5,6 +5,7 @@
 #include <QSurfaceFormat>
 #include <QSize>
 #include <QRect>
+#include <QDebug>
 
 
 class EGLHelper

@@ -61,96 +61,102 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QProcess>
+#include <QScreen>
 #include "filter/viewswitch.h"
+#include <auo_client.h>
+#include <QtWaylandClient/private/qwaylandwindow_p.h>
+#include <QTimer>
+#include <QSurfaceFormat>
+
+void setPosition(QWindow& win, int x, int y){
+    QPlatformWindow *handle = win.handle();
+    if(!handle){
+        qDebug()<<"not have handle";
+    }
+    if (auto *waylandWindow = dynamic_cast<QtWaylandClient::QWaylandWindow *>(handle)) {
+        struct wl_surface *surface = waylandWindow->wlSurface();
+        QtWaylandClient::QWaylandDisplay * waylandDisplay = waylandWindow->display();
+        struct wl_display *display = waylandDisplay->wl_display();
+        struct auo_context *ctx = auo_client_init(display);
+        if (ctx) {
+            auo_client_set_position(ctx, surface, x, y);
+            auo_client_destroy(ctx);
+        }
+        // use surface...
+    }
+    else{
+        qDebug()<<"can't convert to QWaylandWindow";
+    }
+}
 
 int main(int argc, char *argv[])
 {
+    QSurfaceFormat format;
+    format.setSwapInterval(0);
+    QSurfaceFormat::setDefaultFormat(format);
     QGuiApplication app(argc, argv);
     //QCoreApplication::setAttribute(Qt::AA_SynthesizeMouseForUnhandledTouchEvents, true);
     QCoreApplication::setAttribute(Qt::AA_SynthesizeTouchForUnhandledMouseEvents, true);
 
+    Compositor compositor0("arhud-0", 0, "arhud-0", 3840, 1080);
 
-
-    Compositor compositor0("orin-0", 0, "orin-0", 1920, 1080);
-    Compositor compositor1("orin-1", 1, "orin-1", 1920, 1080);
-    Compositor compositor2("orin-2", 2, "orin-2", 1920, 1080);
 
     QProcessEnvironment baseEnv = QProcessEnvironment::systemEnvironment();
 
-    QString program = "/home/auo/Downloads/orin-app/APP/fack-app";
+    QString program = "./mediaplayer";
 
-    QStringList displays = { "orin-0", "orin-1", "orin-2" };
-    QStringList names = { "app-0", "app-1", "app-2" };
+    // QStringList displays = { "orin-0", "orin-1", "orin-2" };
+    // QStringList names = { "app-0", "app-1", "app-2" };
 
-    for (int i = 0; i < displays.size(); ++i) {
-        QProcessEnvironment env = baseEnv;
-        env.insert("QT_QPA_PLATFORM", "wayland");
-        env.insert("WAYLAND_DISPLAY", displays[i]);
+    // for (int i = 0; i < displays.size(); ++i) {
+    QProcessEnvironment env = baseEnv;
+    env.insert("QT_QPA_PLATFORM", "wayland");
+    env.insert("WAYLAND_DISPLAY", "arhud-0");
 
-        QStringList arguments;
-        arguments << names[i];
+    QStringList arguments;
+    //arguments << names[i];
 
-        QProcess *process = new QProcess();
-        process->setProcessEnvironment(env);
-        process->start(program, arguments);
-        if (!process->waitForStarted(1000)) {
-            qDebug() << "Failed to start" << names[i];
-            QByteArray err = process->readAllStandardError();
-            if (!err.isEmpty()) {
-                qDebug() << "  ➤ stderr:" << err;
-            } else {
-                qDebug() << "  ➤ stderr: (empty)";
-            }
+    QProcess *process = new QProcess();
+    process->setProcessEnvironment(env);
+    process->start(program, arguments);
+    if (!process->waitForStarted(1000)) {
+        //qDebug() << "Failed to start" << names[i];
+        QByteArray err = process->readAllStandardError();
+        if (!err.isEmpty()) {
+            qDebug() << "  ➤ stderr:" << err;
         } else {
-            qDebug() << "Started" << names[i] << "on display" << displays[i];
+            qDebug() << "  ➤ stderr: (empty)";
         }
+    } else {
+        //qDebug() << "Started" << names[i] << "on display" << displays[i];
     }
+    // }
 
-    QList<iSource*> sourcelist0;
-    sourcelist0 << &compositor0 << &compositor1 << &compositor2;
-    QList<int> channellist0;
-    channellist0 << 1 << 2 << 3;
-    ViewSwitch switcher0("switch-0",  3,  sourcelist0, channellist0);
 
-    QList<iSource*> sourcelist1;
-    sourcelist0 << &compositor0 << &compositor1 << &compositor2;
-    QList<int> channellist1;
-    channellist0 << 1 << 2 << 3;
-    ViewSwitch switcher1("switch-1",  4,  sourcelist0, channellist0);
-
-    QList<iSource*> sourcelist2;
-    sourcelist0 << &compositor0 << &compositor1 << &compositor2;
-    QList<int> channellist2;
-    channellist0 << 1 << 2 << 3;
-    ViewSwitch switcher2("switch-2",  5,  sourcelist0, channellist0);
-
-    QList<iSource*> sourcelist3;
-    sourcelist0 << &compositor0 << &compositor1 << &compositor2;
-    QList<int> channellist3;
-    channellist0 << 1 << 2 << 3;
-    ViewSwitch switcher3("switch-3",  5,  sourcelist0, channellist0);
-
-    GstEncoder encoder0("sa8295-phud-encoder", 6, &switcher0, QRect(0,0,1920,1080), 1920, 1080, 50000);
-    GstEncoder encoder1("sa8295-cid-encoder", 6, &switcher1, QRect(0,0,1920,1080), 1920, 1080, 50001);
-    GstEncoder encoder2("rcar-left-rear", 6, &switcher2, QRect(0,0,1920,1080), 1920, 1080, 50002);
-    GstEncoder encoder3("rcar-right-rear", 6, &switcher3, QRect(0,0,1920,1080), 1920, 1080, 50003);
 
     //GstDecoder decoder("gst", 0, 1920, 1080, "127.0.0.1", 50000);
 
-    DisplayView display0("displayview",0, &compositor0, QRect(0,0,1920,1080));
-    display0.setPosition(0,0);
-    display0.resize(192, 108);
+
+    DisplayView display0("displayview0",0, &compositor0, QRect(0,0,3840,1080));
+    display0.create();
+    setPosition(display0, 0, 0);
+    display0.resize(1843, 519);
     display0.show();
 
-    DisplayView display1("displayview",0, &compositor1, QRect(0,0,1920,1080));
-    display1.setPosition(0,250);
-    display1.resize(192, 108);
+    DisplayView display1("displayview1",0, &compositor0, QRect(0,0,1920,1080));
+    display1.create();
+    display1.setFlags(Qt::FramelessWindowHint);
+    setPosition(display1, 1920, 0);
+    display1.resize(1920, 1080);
     display1.show();
 
-    DisplayView display2("displayview",0, &compositor2, QRect(0,0,1920,1080));
-    display2.setPosition(0,450);
-    display2.resize(192, 108);
+    DisplayView display2("displayview2",0, &compositor0, QRect(1920,0,1920,1080));
+    display2.create();
+    display2.setFlags(Qt::FramelessWindowHint);
+    setPosition(display2, 3840, 0);
+    display2.resize(800, 468);
     display2.show();
+
 
 
     //window.show();
@@ -193,6 +199,18 @@ int main(int argc, char *argv[])
     //        }
     //    });
     //    timer->start(500);  // 每 500 毫秒發送一次
+
+    QList<QScreen *> screens = QGuiApplication::screens();
+    qDebug() << "Number of screens:" << screens.size();
+
+    for (int i = 0; i < screens.size(); ++i) {
+        QScreen *screen = screens[i];
+        qDebug() << "Screen #" << i;
+        qDebug() << "  Name:" << screen->name();
+        qDebug() << "  Resolution:" << screen->size();
+        qDebug() << "  Available geometry:" << screen->availableGeometry();
+        qDebug() << "  DPI:" << screen->logicalDotsPerInch();
+    }
 
     return app.exec();
 }

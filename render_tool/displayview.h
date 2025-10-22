@@ -42,6 +42,7 @@ private:
 protected:
     void exposeEvent(QExposeEvent *e) override;
     void touchEvent(QTouchEvent *ev) override;
+    bool event(QEvent *event) override;
 };
 
 #endif // DISPLAYVIEW_H
